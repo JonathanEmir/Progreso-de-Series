@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gestor de Progreso de series</title>
+    <style>
+      :root {
+          --primary: #3498db;
+          --secondary: #2ecc71;
+          --danger: #e74c3c;
+          --warning: #f39c12;
+          --dark: #2c3e50;
+          --light: #ecf0f1;
+          --gray: #95a5a6;
+      }
+
+      * {
+          margin: 0;
+          padding: 0;
+          box-sizing: border-box;
+          font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      }
+
+      body {
+          background-color: #191a1b;
+          color: #333;
+          line-height: 1.6;
+          padding: 20px;
+      }
+
+      .container {
+          max-width: 1000px;
+          margin: 0 auto;
+          padding: 20px;
+      }
+
+      header {
+          text-align: center;
+          margin-bottom: 30px;
+          padding: 20px;
+          background: linear-gradient(135deg, var(--primary), var(--dark));
+          color: white;
+          border-radius: 10px;
+          box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      }
+
+      h1 {
+          font-size: 2.5rem;
+          margin-bottom: 10px;
+      }
+
+      .app-description {
+          font-size: 1.1rem;
+          opacity: 0.9;
+      }
+
+      .main-content {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 30px;
+      }
+
+      @media (max-width: 768px) {
+          .main-content {
+              grid-template-columns: 1fr;
+          }
+      }
+
+      .book-form, .progress-section {
+          background: white;
+          padding: 25px;
+          border-radius: 10px;
+          box-shadow: 0 4px 6px rgba(141, 15, 15, 0.911);
+      }
+
+      .section-title {
+          font-size: 1.5rem;
+          margin-bottom: 20px;
+          color: var(--primary);
+          padding-bottom: 10px;
+          border-bottom: 2px solid var(--light);
+      }
+
+      .form-group {
+          margin-bottom: 20px;
+      }
+
+      label {
+          display: block;
+          margin-bottom: 8px;
+          font-weight: 600;
+          color: var(--dark);
+      }
+
+      input[type="text"],
+      input[type="number"] {
+          width: 100%;
+          padding: 12px 15px;
+          border: 1px solid #ddd;
+          border-radius: 5px;
+          font-size: 16px;
+          transition: border 0.3s;
+      }
+
+      input:focus {
+          border-color: var(--primary);
+          outline: none;
+      }
+
+      .btn {
+          padding: 12px 20px;
+          border: none;
+          border-radius: 5px;
+          cursor: pointer;
+          font-size: 16px;
+          font-weight: 600;
+          transition: all 0.3s;
+      }
+
+      .btn-primary {
+          background-color: var(--primary);
+          color: white;
+      }
+
+      .btn-primary:hover {
+          background-color: #2980b9;
+      }
+
+      .btn-success {
+          background-color: var(--secondary);
+          color: white;
+      }
+
+      .btn-success:hover {
+          background-color: #27ae60;
+      }
+
+      .btn-danger {
+          background-color: var(--danger);
+          color: white;
+      }
+
+      .btn-danger:hover {
+          background-color: #c0392b;
+      }
+
+      .btn-warning {
+          background-color: var(--warning);
+          color: white;
+      }
+
+      .btn-warning:hover {
+          background-color: #e67e22;
+      }
+
+      .book-list {
+          margin-top: 30px;
+      }
+
+      .book-item {
+          background: white;
+          padding: 15px;
+          margin-bottom: 15px;
+          border-radius: 8px;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+      }
+
+      .book-info h3 {
+          color: var(--dark);
+          margin-bottom: 5px;
+      }
+
+      .book-info p {
+          color: var(--gray);
+          font-size: 0.9rem;
+      }
+
+      .book-actions {
+          display: flex;
+          gap: 10px;
+      }
+
+      .progress-container {
+          width: 100%;
+          height: 20px;
+          background-color: var(--light);
+          border-radius: 10px;
+          overflow: hidden;
+          margin: 15px 0;
+      }
+
+      .progress-bar {
+          height: 100%;
+          background: linear-gradient(90deg, var(--primary), var(--secondary));
+          border-radius: 10px;
+          width: 0%;
+          transition: width 0.5s ease;
+      }
+
+      .progress-info {
+          display: flex;
+          justify-content: space-between;
+          margin-bottom: 15px;
+      }
+
+      .percentage {
+          font-size: 2rem;
+          font-weight: bold;
+          text-align: center;
+          color: var(--dark);
+          margin: 20px 0;
+      }
+
+      .message {
+          padding: 10px;
+          border-radius: 5px;
+          margin: 15px 0;
+          text-align: center;
+          display: none;
+      }
+
+      .message.success {
+          background-color: #d4edda;
+          color: #155724;
+          border: 1px solid #c3e6cb;
+          display: block;
+      }
+
+      .message.error {
+          background-color: #f8d7da;
+          color: #721c24;
+          border: 1px solid #f5c6cb;
+          display: block;
+      }
+
+      .empty-state {
+          text-align: center;
+          padding: 30px;
+          color: var(--gray);
+      }
+
+      .empty-state i {
+          font-size: 3rem;
+          margin-bottom: 15px;
+          display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <h1>Mi Progreso en Series</h1>
+        <p class="app-description">
+          ¿Pagar? No, siendo informático, mejor programo mi propio gestor de series.
+          Así sabré siempre en qué temporada y capítulo voy.
+        </p>
+      </header>
+
+      <div class="main-content">
+        <div class="left-panel">
+          <div class="book-form">
+            <h2 class="section-title">Añadir Nueva serie</h2>
+            <div id="form-message" class="message"></div>
+
+            <div class="form-group">
+              <label for="book-title">Título de la serie</label>
+              <input
+                type="text"
+                id="book-title"
+                placeholder="Ej: Breaking Bad"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="book-author">Pagina web/Plataforma</label>
+              <input
+                type="text"
+                id="book-author"
+                placeholder="Ej: Cuevana"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="book-season">Temporada</label>
+              <input
+                type="text"
+                id="book-season"
+                placeholder="Ej: 1"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="total-pages">Total de Capitulos</label>
+              <input
+                type="number"
+                id="total-pages"
+                min="1"
+                placeholder="Ej: 12"
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="current-page">Capitulo Actual</label>
+              <input
+                type="number"
+                id="current-page"
+                min="0"
+                placeholder="Ej: 5"
+              />
+            </div>
+
+            <button id="save-book" class="btn btn-primary">
+              Guardar Serie
+            </button>
+            <button
+              id="update-book"
+              class="btn btn-success"
+              style="display: none;"
+            >
+              Actualizar Libro
+            </button>
+            <button
+              id="cancel-edit"
+              class="btn btn-danger"
+              style="display: none;"
+            >
+              Cancelar
+            </button>
+          </div>
+
+          <div class="book-list">
+            <h2 class="section-title">Mis Series</h2>
+            <div id="books-container">
+              <!-- Los libros se insertarán aquí dinámicamente -->
+            </div>
+          </div>
+        </div>
+
+        <div class="right-panel">
+          <div class="progress-section">
+            <h2 class="section-title">Progreso de Serie</h2>
+            <div id="progress-message" class="message"></div>
+
+            <div id="selected-book-info">
+              <div class="empty-state">
+                <i>📚</i>
+                <p>Selecciona una serie para ver tu progreso</p>
+              </div>
+            </div>
+
+            <div id="progress-controls" style="display: none;">
+              <div class="form-group">
+                <label for="progress-input">Página Actual</label>
+                <input type="number" id="progress-input" min="0" />
+              </div>
+              
+              <button id="update-progress" class="btn btn-primary">
+                Actualizar Progreso
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener('DOMContentLoaded', function() {
+          // Elementos del DOM
+          const bookTitleInput = document.getElementById('book-title');
+          const bookAuthorInput = document.getElementById('book-author');
+          const bookSeasonInput = document.getElementById('book-season');
+          const totalPagesInput = document.getElementById('total-pages');
+          const currentPageInput = document.getElementById('current-page');
+          const saveBookBtn = document.getElementById('save-book');
+          const updateBookBtn = document.getElementById('update-book');
+          const cancelEditBtn = document.getElementById('cancel-edit');
+          const booksContainer = document.getElementById('books-container');
+          const selectedBookInfo = document.getElementById('selected-book-info');
+          const progressControls = document.getElementById('progress-controls');
+          const progressInput = document.getElementById('progress-input');
+          const temporadaInput = document.getElementById('temporada-input');
+          const updateProgressBtn = document.getElementById('update-progress');
+          const formMessage = document.getElementById('form-message');
+          const progressMessage = document.getElementById('progress-message');
+
+          // Variables de estado
+          let books = JSON.parse(localStorage.getItem('readingBooks')) || [];
+          let currentBookId = null;
+          let editingBookId = null;
+
+          // Inicializar la aplicación
+          renderBooks();
+
+          // Event Listeners
+          saveBookBtn.addEventListener('click', addNewBook);
+          updateBookBtn.addEventListener('click', updateBook);
+          cancelEditBtn.addEventListener('click', cancelEdit);
+          updateProgressBtn.addEventListener('click', updateReadingProgress);
+
+          // Función para añadir una serie nueva
+          function addNewBook() {
+              const title = bookTitleInput.value.trim();
+              const author = bookAuthorInput.value.trim();
+              const season = bookSeasonInput.value.trim();
+              const totalPages = parseInt(totalPagesInput.value);
+              const currentPage = parseInt(currentPageInput.value) || 0;
+
+              if (!title || !author || !season || isNaN(totalPages) || totalPages <= 0) {
+                  showMessage(formMessage, 'Por favor, completa todos los campos correctamente', 'error');
+                  return;
+              }
+
+              if (currentPage > totalPages) {
+                  showMessage(formMessage, 'El capitulo actual no puede ser mayor que el total de capítulos', 'error');
+                  return;
+              }
+
+              const newBook = {
+                  id: Date.now(),
+                  title,
+                  author,
+                  season,
+                  totalPages,
+                  currentPage,
+                  lastUpdated: new Date().toISOString()
+              };
+
+              books.push(newBook);
+              saveBooks();
+              renderBooks();
+              resetForm();
+
+              showMessage(formMessage, `${title} añadido correctamente`, 'success');
+          }
+
+          // Función para renderizar la lista de libros
+          function renderBooks() {
+              if (books.length === 0) {
+                  booksContainer.innerHTML = `
+                      <div class="empty-state">
+                          <i>📖</i>
+                          <p>No tienes series añadidas</p>
+                      </div>
+                  `;
+                  return;
+              }
+
+              booksContainer.innerHTML = '';
+              books.forEach(book => {
+                  const progress = Math.round((book.currentPage / book.totalPages) * 100);
+                  const bookElement = document.createElement('div');
+                  bookElement.className = 'book-item';
+                  bookElement.innerHTML = `
+                      <div class="book-info">
+                          <h3>${book.title}</h3>
+                          <p>${book.author} - Temporada  ${book.season} - ${book.currentPage}/${book.totalPages} Capítulos</p>
+                      </div>
+                      <div class="book-actions">
+                          <button class="btn btn-primary select-btn" data-id="${book.id}">Ver</button>
+                          <button class="btn btn-warning edit-btn" data-id="${book.id}">Editar</button>
+                          <button class="btn btn-danger delete-btn" data-id="${book.id}">Eliminar</button>
+                      </div>
+                  `;
+                  booksContainer.appendChild(bookElement);
+              });
+
+              // Añadir event listeners a los botones
+              document.querySelectorAll('.select-btn').forEach(btn => {
+                  btn.addEventListener('click', function() {
+                      const bookId = parseInt(this.getAttribute('data-id'));
+                      selectBook(bookId);
+                  });
+              });
+
+              document.querySelectorAll('.edit-btn').forEach(btn => {
+                  btn.addEventListener('click', function() {
+                      const bookId = parseInt(this.getAttribute('data-id'));
+                      editBook(bookId);
+                  });
+              });
+
+              document.querySelectorAll('.delete-btn').forEach(btn => {
+                  btn.addEventListener('click', function() {
+                      const bookId = parseInt(this.getAttribute('data-id'));
+                      deleteBook(bookId);
+                  });
+              });
+          }
+
+          // Función para seleccionar un libro y ver su progreso
+          function selectBook(bookId) {
+              currentBookId = bookId;
+              const book = books.find(b => b.id === bookId);
+
+              if (!book) return;
+
+              const progress = Math.round((book.currentPage / book.totalPages) * 100);
+
+              selectedBookInfo.innerHTML = `
+                  <h3>${book.title}</h3>
+                  <p>${book.author} - Temporada ${book.season}</p>
+                  
+                  <div class="progress-info">
+                      <span>Capítulo ${book.currentPage} de ${book.totalPages}</span>
+                      <span>${progress}% completado</span>
+                  </div>
+                  <div class="progress-container">
+                      <div class="progress-bar" style="width: ${progress}%"></div>
+                  </div>
+                  <div class="percentage">${progress}%</div>
+              `;
+
+              progressInput.value = book.currentPage;
+              progressInput.max = book.totalPages;
+              progressControls.style.display = 'block';
+
+              showMessage(progressMessage, `Mostrando progreso de "${book.title}"`, 'success');
+          }
+
+          // Función para editar un libro
+          function editBook(bookId) {
+              const book = books.find(b => b.id === bookId);
+
+              if (!book) return;
+
+              editingBookId = bookId;
+
+              // Llenar el formulario con los datos del libro
+              bookTitleInput.value = book.title;
+              bookAuthorInput.value = book.author;
+              totalPagesInput.value = book.totalPages;
+              currentPageInput.value = book.currentPage;
+              bookSeasonInput.value = book.season;
+
+              // Cambiar la interfaz a modo edición
+              saveBookBtn.style.display = 'none';
+              updateBookBtn.style.display = 'inline-block';
+              cancelEditBtn.style.display = 'inline-block';
+
+              showMessage(formMessage, `Editando "${book.title}"`, 'success');
+          }
+
+          // Función para actualizar un libro
+          function updateBook() {
+              if (editingBookId === null) return;
+
+              const title = bookTitleInput.value.trim();
+              const author = bookAuthorInput.value.trim();
+              const season = bookSeasonInput.value.trim();
+              const totalPages = parseInt(totalPagesInput.value);
+              const currentPage = parseInt(currentPageInput.value) || 0;
+
+              if (!title || !author || !season || isNaN(totalPages) || totalPages <= 0) {
+                  showMessage(formMessage, 'Por favor, completa todos los campos correctamente', 'error');
+                  return;
+              }
+
+              if (currentPage > totalPages) {
+                  showMessage(formMessage, 'La página actual no puede ser mayor que el total de páginas', 'error');
+                  return;
+              }
+
+              const bookIndex = books.findIndex(b => b.id === editingBookId);
+
+              if (bookIndex === -1) return;
+
+              books[bookIndex] = {
+                  ...books[bookIndex],
+                  title,
+                  author,
+                  totalPages,
+                  currentPage,
+                  season,
+                  lastUpdated: new Date().toISOString()
+              };
+
+              saveBooks();
+              renderBooks();
+              resetForm();
+
+              // Si estamos viendo este libro, actualizar la vista de progreso
+              if (currentBookId === editingBookId) {
+                  selectBook(editingBookId);
+              }
+
+              showMessage(formMessage, 'Libro actualizado correctamente', 'success');
+          }
+
+          // Función para cancelar la edición
+          function cancelEdit() {
+              resetForm();
+          }
+
+          // Función para eliminar un libro
+          function deleteBook(bookId) {
+              if (!confirm('¿Estás seguro de que quieres eliminar este libro?')) {
+                  return;
+              }
+
+              books = books.filter(book => book.id !== bookId);
+              saveBooks();
+              renderBooks();
+
+              // Si el libro eliminado es el que se está mostrando, limpiar la vista
+              if (currentBookId === bookId) {
+                  selectedBookInfo.innerHTML = `
+                      <div class="empty-state">
+                          <i>📚</i>
+                          <p>Selecciona un libro para ver tu progreso</p>
+                      </div>
+                  `;
+                  progressControls.style.display = 'none';
+                  currentBookId = null;
+              }
+
+              showMessage(formMessage, 'Serie eliminada correctamente', 'success');
+          }
+
+          // Función para actualizar el progreso de lectura
+          function updateReadingProgress() {
+              if (currentBookId === null) return;
+
+              const newPage = parseInt(progressInput.value);
+
+              if (isNaN(newPage)) {
+                  showMessage(progressMessage, 'Por favor, introduce un número de página válido', 'error');
+                  return;
+              }
+
+              const bookIndex = books.findIndex(b => b.id === currentBookId);
+
+              if (bookIndex === -1) return;
+
+              if (newPage > books[bookIndex].totalPages) {
+                  showMessage(progressMessage, 'La página no puede ser mayor que el total de páginas', 'error');
+                  return;
+              }
+
+              books[bookIndex].currentPage = newPage;
+              books[bookIndex].lastUpdated = new Date().toISOString();
+
+              saveBooks();
+              selectBook(currentBookId); // Actualizar la vista
+
+              showMessage(progressMessage, 'Progreso actualizado correctamente', 'success');
+          }
+
+          // Función para guardar libros en localStorage
+          function saveBooks() {
+              localStorage.setItem('readingBooks', JSON.stringify(books));
+          }
+
+          // Función para resetear el formulario
+          function resetForm() {
+              bookTitleInput.value = '';
+              bookAuthorInput.value = '';
+              totalPagesInput.value = '';
+              currentPageInput.value = '';
+              bookSeasonInput.value = '';
+
+              saveBookBtn.style.display = 'inline-block';
+              updateBookBtn.style.display = 'none';
+              cancelEditBtn.style.display = 'none';
+
+              editingBookId = null;
+
+              // Limpiar mensajes después de 3 segundos
+              setTimeout(() => {
+                  formMessage.className = 'message';
+                  formMessage.textContent = '';
+              }, 3000);
+          }
+
+          // Función para mostrar mensajes
+          function showMessage(element, message, type) {
+              element.textContent = message;
+              element.className = `message ${type}`;
+
+              // Limpiar mensajes después de 3 segundos
+              setTimeout(() => {
+                  element.className = 'message';
+                  element.textContent = '';
+              }, 3000);
+          }
+      });
+    </script>
+  </body>
+</html>
